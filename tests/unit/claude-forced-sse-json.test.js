@@ -76,9 +76,10 @@ describe("Claude JSON clients behind forced-stream upstreams", () => {
     expect(json.usage).toEqual({ input_tokens: 8, output_tokens: 2 });
   });
 
-  it("keeps an empty output as empty text rather than inventing a decision", async () => {
+  it("keeps an empty output as an empty content array rather than inventing a decision", async () => {
     const result = await handleForcedSSEToJson(context(responsesSSE([]), FORMATS.CLAUDE, FORMATS.OPENAI_RESPONSES));
-    expect((await result.response.json()).content).toEqual([{ type: "text", text: "" }]);
+    // Not [{type:"text",text:""}]: clients replay it and Anthropic 400s "text content blocks must be non-empty".
+    expect((await result.response.json()).content).toEqual([]);
   });
 
   it.each([FORMATS.OPENAI, FORMATS.OPENAI_RESPONSES, FORMATS.GEMINI])("keeps the existing %s client shape", async (sourceFormat) => {
