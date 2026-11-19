@@ -12,7 +12,7 @@ function parseToolArguments(value) {
   }
 }
 
-export function openAICompletionToClaudeMessage(responseBody) {
+export function openAICompletionToClaudeMessage(responseBody, requestModel = null) {
   if (!responseBody?.choices?.[0]) return responseBody;
   const choice = responseBody.choices[0];
   const message = choice.message || {};
@@ -37,14 +37,16 @@ export function openAICompletionToClaudeMessage(responseBody) {
       input: parseToolArguments(fn.arguments || toolCall.arguments),
     });
   }
-  if (content.length === 0) content.push({ type: CLAUDE_BLOCK.TEXT, text: "" });
 
   const usage = responseBody.usage || {};
   return {
     id: String(responseBody.id || `msg_${Date.now()}`).replace(/^chatcmpl-/, ""),
     type: RESPONSES_ITEM.MESSAGE,
     role: ROLE.ASSISTANT,
-    model: responseBody.model || MODEL_FALLBACK,
+    // Echo the model the client asked for: the provider body carries the
+    // upstream model (e.g. glm-5.3), which Anthropic clients can't restore
+    // as a session model (issue #3692).
+    model: requestModel || responseBody.model || MODEL_FALLBACK,
     content,
     stop_reason: fromOpenAIFinish(choice.finish_reason, FORMATS.CLAUDE),
     stop_sequence: null,
